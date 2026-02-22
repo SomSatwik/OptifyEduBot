@@ -83,8 +83,10 @@ def ask_ai(
     question_lower = question.lower()
     
     for tag in tags:
-        topic_words = [w for w in tag.topic.lower().split() if len(w) > 3]
-        if any(word in question_lower for word in topic_words):
+        stopwords = {"this", "that", "the", "and", "will", "come", "not", "exam", "test", "for", "with", "are", "is"}
+        topic_words = [w for w in tag.topic.lower().split() if len(w) > 2 and w not in stopwords]
+        
+        if tag.topic.lower() in question_lower or any(word in question_lower for word in topic_words):
             matching_tags.append(tag)
             used_teacher_tag = True
             relevance_val = tag.exam_relevance
@@ -106,16 +108,9 @@ def ask_ai(
     recent_chats = db.query(ChatMessage).order_by(ChatMessage.timestamp.desc()).limit(10).all()
     community_context = "\n".join([f"{msg.role.capitalize()}: {msg.message}" for msg in reversed(recent_chats)])
     
-    # Confidence Logic & Strict Refusal
+    # Confidence Logic (Refusal removed to answer all questions)
     if avg_similarity < 0.3 and not used_teacher_tag:
-        logger.info(f"Strict refusal triggered for '{question}' ({avg_similarity:.2f})")
-        return AskResponse(
-            refusal=True,
-            message="Insufficient syllabus-backed evidence.",
-            confidence_level="LOW",
-            confidence_score=round(avg_similarity, 2),
-            confidence_reason="Low syllabus overlap and no teacher confirmation."
-        )
+        logger.info(f"Low confidence for '{question}' ({avg_similarity:.2f}), proceeding anyway.")
 
     if avg_similarity >= 0.75:
         confidence_level = "HIGH"

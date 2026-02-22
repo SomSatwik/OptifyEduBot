@@ -5,6 +5,15 @@ from models import TeacherTag, ChatMessage
 from schemas import MarkTopicRequest
 from auth import validate_session
 import logging_config
+import os
+import google.generativeai as genai
+
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+if GEMINI_API_KEY:
+    genai.configure(api_key=GEMINI_API_KEY)
+    extraction_model = genai.GenerativeModel("gemini-1.5-flash") # Use flash for fast extraction
+else:
+    extraction_model = None
 
 router = APIRouter(prefix="/tags", tags=["Tags"])
 logger = logging_config.get_logger("tags")
@@ -15,8 +24,17 @@ def is_teacher_message_important(text: str) -> bool:
     has_will_come = "will come" in text_lower or "important" in text_lower
     return has_not_exam or has_will_come
 
-def extract_topic_naive(text: str) -> str:
-    # Extremely naive extraction for demo
+def extract_topic_llm(text: str) -> str:
+    if extraction_model:
+        try:
+            prompt = f"Extract only the core academic topic (1-4 words) from this teacher's message. Do not include extra conversational text like 'hey guys' or 'will come in exam'. Return ONLY the topic. Message: '{text}'"
+            response = extraction_model.generate_content(prompt)
+            if response.text:
+                return response.text.strip().replace('"', '').replace("'", "")
+        except Exception as e:
+            logger.error(f"Topic extraction failed: {e}")
+            
+    # Fallback
     words = text.split()
     if len(words) > 3:
         return " ".join(words[:4]) + "..."
@@ -27,7 +45,7 @@ def auto_tag_if_applicable(db: Session, message_text: str, role: str):
         return None
     
     if is_teacher_message_important(message_text):
-        topic = extract_topic_naive(message_text)
+        topic = extract_topic_llm(message_text)
         
         text_lower = message_text.lower()
         if "not" in text_lower and "exam" in text_lower:
