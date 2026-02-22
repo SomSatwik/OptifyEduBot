@@ -32,7 +32,7 @@ def send_message(
     # Auto tagging
     tag = auto_tag_if_applicable(db, request.message, user_role)
     if tag:
-        # Just log it
+        # Just log it man
         pass
 
     return new_msg
