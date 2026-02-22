@@ -1,0 +1,17 @@
+# Environment files
+.env
+.env.*
+
+# Python
+__pycache__/
+*.pyc
+db.sqlite3
+logs/
+
+# Node
+node_modules/
+.next/
+
+# OS
+.DS_Store
+Thumbs.db

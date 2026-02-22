@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+google-genai
+chromadb
+pytesseract
+Pillow
+pydantic
+pydantic-settings
+python-multipart
+python-dotenv
+sqlalchemy
